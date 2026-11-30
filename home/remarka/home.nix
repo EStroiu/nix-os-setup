@@ -300,5 +300,6 @@ in
     dbeaver-bin
     brave
     vscode
+    tmux
   ];
 }
