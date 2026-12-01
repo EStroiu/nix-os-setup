@@ -158,9 +158,7 @@ in
         "ctrl+shift+w=close_surface"
       ];
  
-      # Better compatibility when SSHing to HPC/remote systems.
-      "shell-integration-features" =
-        "ssh-env,ssh-terminfo,sudo";
+      "shell-integration-features" = "sudo,no-ssh-terminfo,no-ssh-env";
     };
   };  
 
@@ -221,6 +219,11 @@ in
     };
     
     initContent = ''
+      # Always use a universally supported terminal type for SSH
+      ssh() {
+        TERM=xterm-256color command ssh "$@"
+      }
+
       rebuild() {
         "$HOME/nixos-config/scripts/rebuild.sh" switch
       }
@@ -239,7 +242,7 @@ in
     '';
 
   };
-
+  
   # ============================================================
   # Git
   # ============================================================
