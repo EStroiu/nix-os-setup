@@ -12,48 +12,6 @@ The goal is to make machines feel the same where that makes sense, while keeping
 
 ---
 
-# Repository structure
-
-```text
-nixos-config/
-├── flake.nix
-├── flake.lock
-├── README.md
-├── .gitignore
-│
-├── hosts/
-│   ├── personal-laptop-nixos/
-│   │   ├── configuration.nix
-│   │   └── hardware-configuration.nix
-│   │
-│   └── work-laptop-nixos/
-│       ├── configuration.nix
-│       └── hardware-configuration.nix
-│
-├── modules/
-│   ├── laptop.nix
-│   ├── common.nix
-│   ├── desktop.nix
-│   ├── niri.nix
-│   ├── maintenance.nix
-│   ├── ssh.nix
-│   └── wireguard.nix
-│
-├── home/
-│   └── remarka/
-│       ├── home.nix
-│       ├── niri/
-│       │   └── config.kdl
-│       └── noctalia/
-│           └── config.toml
-│
-└── scripts/
-    ├── rebuild.sh
-    └── new-host.sh
-```
-
----
-
 # Configuration model
 
 The repository has three main configuration levels.

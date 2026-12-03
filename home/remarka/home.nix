@@ -239,6 +239,10 @@ in
       rebuild-boot() {
         "$HOME/nixos-config/scripts/rebuild.sh" boot
       }
+      
+      update() {
+        "$HOME/nixos-config/scripts/update.sh"
+      }
     '';
 
   };
