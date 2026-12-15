@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: CC0-1.0
+# libcamera software-ISP tuning for the Sony IMX471 (ThinkPad X1 Carbon Gen 14).
+# Same as libcamera's uncalibrated.yaml, but with a brighter auto-exposure target
+# (libcamera default: 0.16). Raise or lower in steps of ~0.05 to taste.
+%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+  - Awb:
+  - Adjust:
+  - Agc:
+      relativeLuminanceTarget: 0.25
+...

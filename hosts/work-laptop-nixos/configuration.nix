@@ -68,6 +68,13 @@
     ];
   };
 
+  # Brighter auto-exposure target for the camera (see imx471.yaml).
+  environment.etc."libcamera/imx471.yaml".source = ./imx471.yaml;
+  environment.sessionVariables.LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
+  systemd.user.services.pipewire.environment.LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
+  systemd.user.services.wireplumber.environment.LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
+  systemd.services.v4l2-relayd-camera.environment.LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
+
   # Firefox: use the camera through PipeWire (libcamera) instead of opening
   # /dev/video* directly, which only finds the raw "ipu7" nodes.
   programs.firefox.preferences."media.webrtc.camera.allow-pipewire" = true;

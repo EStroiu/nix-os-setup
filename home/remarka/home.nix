@@ -301,7 +301,6 @@ in
     joplin-desktop
     
     # Camera
-    guvcview
     pavucontrol
     v4l-utils
 
