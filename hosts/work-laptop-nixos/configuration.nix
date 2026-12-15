@@ -1,5 +1,21 @@
 { pkgs, ... }:
 
+let
+  # libcamera with the software ISP actually applying the digital gain its
+  # auto-exposure asks for. The IMX471 tops out at ~17 ms exposure and 4.6x
+  # analogue gain, so indoors the AGC needs extra digital gain, which stock
+  # libcamera 0.8.0 computes but never applies (image stays dark).
+  # Only its IPA module is used, via LIBCAMERA_IPA_MODULE_PATH, so nothing
+  # else (PipeWire, browsers) has to be rebuilt.
+  libcameraDigitalGain = pkgs.libcamera.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./libcamera-softisp-digital-gain.patch ];
+  });
+
+  cameraEnv = {
+    LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
+    LIBCAMERA_IPA_MODULE_PATH = "${libcameraDigitalGain}/lib/libcamera/ipa";
+  };
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -68,12 +84,13 @@
     ];
   };
 
-  # Brighter auto-exposure target for the camera (see imx471.yaml).
+  # Camera brightness: tuning file (auto-exposure target, see imx471.yaml) and
+  # the patched IPA module that applies digital gain, for every libcamera user.
   environment.etc."libcamera/imx471.yaml".source = ./imx471.yaml;
-  environment.sessionVariables.LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
-  systemd.user.services.pipewire.environment.LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
-  systemd.user.services.wireplumber.environment.LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
-  systemd.services.v4l2-relayd-camera.environment.LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
+  environment.sessionVariables = cameraEnv;
+  systemd.user.services.pipewire.environment = cameraEnv;
+  systemd.user.services.wireplumber.environment = cameraEnv;
+  systemd.services.v4l2-relayd-camera.environment = cameraEnv;
 
   # Firefox: use the camera through PipeWire (libcamera) instead of opening
   # /dev/video* directly, which only finds the raw "ipu7" nodes.

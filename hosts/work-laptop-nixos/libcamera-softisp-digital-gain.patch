@@ -1,0 +1,38 @@
+diff --git a/src/ipa/softisp/algorithms/agc.cpp b/src/ipa/softisp/algorithms/agc.cpp
+index ea234bc..c62b3c4 100644
+--- a/src/ipa/softisp/algorithms/agc.cpp
++++ b/src/ipa/softisp/algorithms/agc.cpp
+@@ -7,6 +7,8 @@
+ 
+ #include "agc.h"
+ 
++#include <algorithm>
++
+ #include <libcamera/base/log.h>
+ 
+ #include <libipa/histogram.h>
+@@ -72,9 +74,23 @@ void Agc::queueRequest(IPAContext &context, [[maybe_unused]] const uint32_t fram
+ }
+ 
+ void Agc::prepare(IPAContext &context, [[maybe_unused]] const uint32_t frame,
+-		  IPAFrameContext &frameContext, [[maybe_unused]] DebayerParams *params)
++		  IPAFrameContext &frameContext, DebayerParams *params)
+ {
+ 	agc_.prepare(context.activeState.agc, frameContext.agc);
++
++	/*
++	 * Once exposure time and analogue gain are at the sensor's limits, the
++	 * AGC asks for digital gain, which the software ISP otherwise drops.
++	 * Apply it on top of the white balance gains. The statistics are taken
++	 * on the raw frame, so this does not feed back into the AGC loop.
++	 */
++	if (!frameContext.agc.autoGainEnabled)
++		return;
++
++	constexpr double kMaxDigitalGain = 8.0;
++	const double digitalGain = std::clamp(context.activeState.agc.automatic.digitalGain,
++					      1.0, kMaxDigitalGain);
++	params->gains *= digitalGain;
+ }
+ 
+ void Agc::process(IPAContext &context,
