@@ -1,7 +1,13 @@
 # SPDX-License-Identifier: CC0-1.0
 # libcamera software-ISP tuning for the Sony IMX471 (ThinkPad X1 Carbon Gen 14).
-# Same as libcamera's uncalibrated.yaml, but with a brighter auto-exposure target
-# (libcamera default: 0.16). Raise or lower in steps of ~0.05 to taste.
+#
+# Brightness vs. noise — the two knobs (apply with `./scripts/rebuild.sh switch`
+# and `systemctl --user restart pipewire wireplumber`):
+#
+#   relativeLuminanceTarget  how bright auto-exposure aims for (libcamera default 0.16)
+#   maxDigitalGain           extra amplification once the sensor is at its limits
+#                            (1 = stock libcamera, dark but cleanest; higher = brighter
+#                            but noisier). Needs libcamera-softisp-digital-gain.patch.
 %YAML 1.1
 ---
 version: 1
@@ -10,5 +16,6 @@ algorithms:
   - Awb:
   - Adjust:
   - Agc:
-      relativeLuminanceTarget: 0.25
+      relativeLuminanceTarget: 0.2
+      maxDigitalGain: 3.0
 ...

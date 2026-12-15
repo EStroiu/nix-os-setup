@@ -1,5 +1,5 @@
 diff --git a/src/ipa/softisp/algorithms/agc.cpp b/src/ipa/softisp/algorithms/agc.cpp
-index ea234bc..c62b3c4 100644
+index ea234bc..73abe9f 100644
 --- a/src/ipa/softisp/algorithms/agc.cpp
 +++ b/src/ipa/softisp/algorithms/agc.cpp
 @@ -7,6 +7,8 @@
@@ -11,7 +11,21 @@ index ea234bc..c62b3c4 100644
  #include <libcamera/base/log.h>
  
  #include <libipa/histogram.h>
-@@ -72,9 +74,23 @@ void Agc::queueRequest(IPAContext &context, [[maybe_unused]] const uint32_t fram
+@@ -49,6 +51,13 @@ private:
+ 
+ int Agc::init(IPAContext &context, const ValueNode &tuningData)
+ {
++	/*
++	 * Maximum digital gain applied by the software ISP once exposure time
++	 * and analogue gain are at the sensor's limits. 1.0 (the default) keeps
++	 * the stock behaviour of not applying any.
++	 */
++	maxDigitalGain_ = std::max(1.0, tuningData["maxDigitalGain"].get<double>(1.0));
++
+ 	return agc_.init(tuningData, context.camHelper.get(), {
+ 		.sensorInfo = context.sensorInfo,
+ 		.sensorControls = context.sensorControls,
+@@ -72,9 +81,20 @@ void Agc::queueRequest(IPAContext &context, [[maybe_unused]] const uint32_t fram
  }
  
  void Agc::prepare(IPAContext &context, [[maybe_unused]] const uint32_t frame,
@@ -21,18 +35,27 @@ index ea234bc..c62b3c4 100644
  	agc_.prepare(context.activeState.agc, frameContext.agc);
 +
 +	/*
-+	 * Once exposure time and analogue gain are at the sensor's limits, the
-+	 * AGC asks for digital gain, which the software ISP otherwise drops.
-+	 * Apply it on top of the white balance gains. The statistics are taken
-+	 * on the raw frame, so this does not feed back into the AGC loop.
++	 * Apply the digital gain requested by the AGC on top of the white
++	 * balance gains. Statistics are taken on the raw frame, so this does
++	 * not feed back into the AGC loop.
 +	 */
-+	if (!frameContext.agc.autoGainEnabled)
++	if (!frameContext.agc.autoGainEnabled || maxDigitalGain_ <= 1.0)
 +		return;
 +
-+	constexpr double kMaxDigitalGain = 8.0;
-+	const double digitalGain = std::clamp(context.activeState.agc.automatic.digitalGain,
-+					      1.0, kMaxDigitalGain);
-+	params->gains *= digitalGain;
++	params->gains *= std::clamp(context.activeState.agc.automatic.digitalGain,
++				    1.0, maxDigitalGain_);
  }
  
  void Agc::process(IPAContext &context,
+diff --git a/src/ipa/softisp/algorithms/agc.h b/src/ipa/softisp/algorithms/agc.h
+index 10484cb..5d22672 100644
+--- a/src/ipa/softisp/algorithms/agc.h
++++ b/src/ipa/softisp/algorithms/agc.h
+@@ -35,6 +35,7 @@ public:
+ 
+ private:
+ 	AgcAlgorithm agc_;
++	double maxDigitalGain_ = 1.0;
+ };
+ 
+ } /* namespace ipa::softisp::algorithms */
