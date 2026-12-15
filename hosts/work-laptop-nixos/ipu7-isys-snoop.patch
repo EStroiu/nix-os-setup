@@ -1,0 +1,24 @@
+media: staging/ipu7: snoop ISYS writes to capture buffers
+
+Upstream: Sergey Lebedev, <20261007183311.24637-1-lsa.uz@pm.me>,
+accepted into the media tree 2026-11-25, Cc: stable. Not yet in 7.3/7.4-rc7.
+Fixes the orange/blue horizontal dashes around moving objects (stale
+CPU cache lines from older frames; Fedora bug 2502786).
+Remove once linuxPackages_latest contains it (grep is_snoop = 1).
+
+Signed-off-by: Sergey Lebedev <lsa.uz@pm.me>
+---
+diff --git a/drivers/staging/media/ipu7/ipu7-isys-video.c b/drivers/staging/media/ipu7/ipu7-isys-video.c
+index 8c6730833f2..13968caf64d 100644
+--- a/drivers/staging/media/ipu7/ipu7-isys-video.c
++++ b/drivers/staging/media/ipu7/ipu7-isys-video.c
+@@ -407,8 +407,7 @@ static int ipu7_isys_fw_pin_cfg(struct ipu7_isys_video *av,
+ 	output_pin->link.pbk_slot_id = IPU_MSG_LINK_PBK_SLOT_ID_DONT_CARE;
+ 	output_pin->link.dest = IPU_INSYS_OUTPUT_LINK_DEST_MEM;
+ 	output_pin->link.use_sw_managed = 1;
+-	/* TODO: set the snoop bit for metadata capture */
+-	output_pin->link.is_snoop = 0;
++	output_pin->link.is_snoop = 1;
+ 
+ 	/* output pin crop */
+ 	output_pin->crop.line_top = 0;

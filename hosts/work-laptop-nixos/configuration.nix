@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
   # libcamera whose software ISP can apply digital gain (capped by
@@ -9,6 +9,45 @@ let
   libcameraDigitalGain = pkgs.libcamera.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./libcamera-softisp-digital-gain.patch ];
   });
+
+  # IPU7 driver modules (intel-ipu7, intel-ipu7-isys) with the snoop fix.
+  ipu7Snoop = config.boot.kernelPackages.callPackage (
+    { stdenv, kernel, kernelModuleMakeFlags }:
+    stdenv.mkDerivation {
+      pname = "ipu7-isys-snoop";
+      inherit (kernel) version src;
+
+      nativeBuildInputs = kernel.moduleBuildDependencies;
+
+      # Only unpack the driver directory, not the whole kernel tree.
+      unpackPhase = ''
+        runHook preUnpack
+        tar -xf $src --wildcards --strip-components=1 '*/drivers/staging/media/ipu7/*'
+        runHook postUnpack
+      '';
+      sourceRoot = ".";
+
+      patches = [ ./ipu7-isys-snoop.patch ];
+
+      buildPhase = ''
+        runHook preBuild
+        make ${toString kernelModuleMakeFlags} \
+          -C ${kernel.dev}/lib/modules/${kernel.modDirVersion}/build \
+          M=$PWD/drivers/staging/media/ipu7 \
+          CONFIG_VIDEO_INTEL_IPU7=m \
+          -j$NIX_BUILD_CORES modules
+        runHook postBuild
+      '';
+
+      # "updates" is searched before the stock kernel modules by depmod.
+      installPhase = ''
+        runHook preInstall
+        install -Dm444 -t $out/lib/modules/${kernel.modDirVersion}/updates \
+          drivers/staging/media/ipu7/*.ko
+        runHook postInstall
+      '';
+    }
+  ) { };
 
   cameraEnv = {
     LIBCAMERA_SOFTISP_TUNING_FILE = "/etc/libcamera/imx471.yaml";
@@ -39,6 +78,15 @@ in
   # the TBE20A0 entry in ipu-bridge and the int3472 "vana" power-enable quirk.
   # (Linux 7.4 additionally adds the VD55G1 IR camera, ACPI TBE20A1.)
   boot.kernelPackages = pkgs.linuxPackages_latest;
+
+  # Fix the orange/blue horizontal dashes around moving objects: the IPU7 driver
+  # lets the camera write frames without keeping CPU caches coherent, so parts
+  # of older frames show through. The one-line fix is accepted upstream
+  # (Cc: stable) but in no released kernel yet. Instead of patching (and
+  # recompiling) the whole kernel, only the two IPU7 modules are rebuilt from
+  # the kernel's own source (about a minute) and take precedence over the
+  # stock ones. Drop this once `linuxPackages_latest` contains the fix.
+  boot.extraModulePackages = [ ipu7Snoop ];
 
   # Provides intel/ipu/ipu7ptl_fw.bin (linux-firmware).
   hardware.enableRedistributableFirmware = true;
