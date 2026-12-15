@@ -29,23 +29,22 @@ let
 
       patches = [ ./ipu7-isys-snoop.patch ];
 
-      buildPhase = ''
-        runHook preBuild
-        make ${toString kernelModuleMakeFlags} \
-          -C ${kernel.dev}/lib/modules/${kernel.modDirVersion}/build \
-          M=$PWD/drivers/staging/media/ipu7 \
-          CONFIG_VIDEO_INTEL_IPU7=m \
-          -j$NIX_BUILD_CORES modules
-        runHook postBuild
+      # Build and install through Kbuild with nixpkgs' module flags, so the
+      # modules get the per-module certificates NixOS expects (.ko.cer).
+      makeFlags = kernelModuleMakeFlags ++ [
+        "-C"
+        "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+        "CONFIG_VIDEO_INTEL_IPU7=m"
+        "INSTALL_MOD_PATH=${placeholder "out"}"
+        # "updates" is searched before the stock kernel modules by depmod.
+        "INSTALL_MOD_DIR=updates"
+      ];
+      preBuild = ''
+        makeFlagsArray+=("M=$PWD/drivers/staging/media/ipu7")
       '';
-
-      # "updates" is searched before the stock kernel modules by depmod.
-      installPhase = ''
-        runHook preInstall
-        install -Dm444 -t $out/lib/modules/${kernel.modDirVersion}/updates \
-          drivers/staging/media/ipu7/*.ko
-        runHook postInstall
-      '';
+      buildFlags = [ "modules" ];
+      installTargets = [ "modules_install" ];
+      enableParallelBuilding = true;
     }
   ) { };
 
