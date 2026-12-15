@@ -43,13 +43,34 @@
     cardLabel = "Integrated Camera";
     extraPackages = [ pkgs.libcamera ]; # provides the libcamerasrc GStreamer element
     input = {
-      pipeline = "libcamerasrc";
+      # Convert explicitly: the software ISP outputs RGB at 1920x1088 and ~58 fps,
+      # while the relay declares NV12 1920x1080 @ 30 to the loopback device.
+      pipeline = "libcamerasrc ! videoconvert ! videoscale ! videorate ! video/x-raw,format=NV12,width=1920,height=1080,framerate=30/1";
       format = "NV12";
       width = 1920;
       height = 1080;
       framerate = 30;
     };
   };
+
+  # Hide the 32 raw IPU7 capture nodes (/dev/video0-31, "ipu7") from PipeWire.
+  # They only carry raw Bayer data, give a black picture in apps, and are not
+  # needed by libcamera's WirePlumber monitor (which opens them directly).
+  services.pipewire.wireplumber.extraConfig."50-hide-ipu7-raw-nodes" = {
+    "monitor.v4l2.rules" = [
+      {
+        matches = [
+          { "device.name" = "~v4l2_device.pci-0000_00_05.0*"; }
+          { "device.product.name" = "ipu7"; }
+        ];
+        actions.update-props."device.disabled" = true;
+      }
+    ];
+  };
+
+  # Firefox: use the camera through PipeWire (libcamera) instead of opening
+  # /dev/video* directly, which only finds the raw "ipu7" nodes.
+  programs.firefox.preferences."media.webrtc.camera.allow-pipewire" = true;
 
   # Suppress kernel warnings on the login console
   boot.consoleLogLevel = 3;

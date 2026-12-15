@@ -307,7 +307,8 @@ in
 
     #Work Software
     dbeaver-bin
-    brave
+    # PipeWire camera support (needed for libcamera/MIPI webcams)
+    (brave.override { commandLineArgs = "--enable-features=WebRtcPipeWireCamera"; })
     vscode
     tmux
   ];
