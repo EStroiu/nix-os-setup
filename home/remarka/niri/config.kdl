@@ -1,3 +1,7 @@
+debug {
+    disable-cursor-plane
+}
+
 input {
     keyboard {
         xkb {
